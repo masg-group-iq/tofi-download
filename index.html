@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>TOFI</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050203;color:#fbf3ea;font-family:serif;text-align:center}
+form{display:flex;flex-direction:column;gap:14px;width:min(300px,84vw)}
+h1{letter-spacing:.35em;color:#e2b56c;direction:ltr;margin:0}
+input,button{font:inherit;font-size:17px;padding:12px;border-radius:30px;border:1px solid #e2b56c;text-align:center}
+input{background:#1c0a12;color:#fbf3ea;direction:ltr}button{background:#7d0f2e;color:#fbf3ea}
+p{min-height:1.4em;margin:0;color:#ff8fab}
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>TOFI</h1>
+  <input id="pw" type="password" placeholder="كلمة السر" autocomplete="off" autocapitalize="none" required>
+  <button>تحميل التطبيق</button>
+  <p id="msg"></p>
+</form>
+<script>
+// فك التشفير داخل المتصفح؛ كلمة السر لا تُرسل إلى أي مكان
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  msg.textContent = 'جارٍ التحميل...';
+  try {
+    const r = await fetch('app.bin'); if (!r.ok) throw new Error('net');
+    const b = await r.arrayBuffer();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.value.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b.slice(0, 16), iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const apk = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28) }, key, b.slice(28));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([apk], { type: 'application/vnd.android.package-archive' }));
+    a.download = 'TOFI.apk'; a.textContent = 'احفظي الملف'; a.style.color = '#e2b56c';
+    msg.replaceChildren(a); a.click();
+  } catch (err) {
+    msg.textContent = err.message === 'net' || err.name === 'TypeError' ? 'تعذر الاتصال، حاولي مجدداً' : 'كلمة السر غير صحيحة';
+  }
+};
+</script>
+</body>
+</html>

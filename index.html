@@ -15,7 +15,6 @@ p{min-height:1.4em;margin:0;color:#ff8fab}
 <body>
 <form id="f">
   <h1>TOFI</h1>
-  <input id="pw" type="password" placeholder="كلمة السر" autocomplete="off" autocapitalize="none" required>
   <button>تحميل التطبيق</button>
   <p id="msg"></p>
   <small>إذا ما نزل الملف، افتحي الرابط في Chrome</small>
@@ -23,7 +22,7 @@ p{min-height:1.4em;margin:0;color:#ff8fab}
 <script>
 // فك التشفير داخل المتصفح؛ كلمة السر لا تُرسل إلى أي مكان
 // يبدأ التنزيل فور فتح الصفحة مع عرض النسبة
-const SIZE = 9299692;
+const SIZE = 9299676;
 let percent = 0, waiting = false, file;
 const show = () => { if (waiting) msg.textContent = percent < 100 ? 'جارٍ التحميل ' + percent + '%' : 'جارٍ فتح الملف...'; };
 async function load() {
@@ -41,21 +40,22 @@ async function load() {
 }
 const get = () => (file ||= load().catch(() => { file = null; throw new Error('net'); }));
 get().catch(() => {});
+if (location.hash.length < 40) msg.textContent = 'الرابط غير كامل';
 f.onsubmit = async (e) => {
   e.preventDefault();
   waiting = true; show();
   try {
     const b = await get();
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.value.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b.slice(0, 16), iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const apk = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28) }, key, b.slice(28));
+    const raw = Uint8Array.from(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const apk = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([apk], { type: 'application/vnd.android.package-archive' }));
     a.download = 'TOFI.apk'; a.textContent = 'احفظي الملف'; a.style.color = '#e2b56c';
     waiting = false; msg.replaceChildren(a); a.click();
   } catch (err) {
     waiting = false;
-    msg.textContent = err.message === 'net' || err.name === 'TypeError' ? 'تعذر الاتصال، حاولي مجدداً' : 'كلمة السر غير صحيحة';
+    msg.textContent = err.message === 'net' || err.name === 'TypeError' ? 'تعذر الاتصال، حاولي مجدداً' : 'الرابط غير كامل';
   }
 };
 </script>

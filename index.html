@@ -4,60 +4,26 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title>TOFI</title>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050203;color:#fbf3ea;font-family:serif;text-align:center}
-form{display:flex;flex-direction:column;gap:14px;width:min(300px,84vw)}
-h1{letter-spacing:.35em;color:#e2b56c;direction:ltr;margin:0}
-input,button{font:inherit;font-size:17px;padding:12px;border-radius:30px;border:1px solid #e2b56c;text-align:center}
-input{background:#1c0a12;color:#fbf3ea;direction:ltr}button{background:#7d0f2e;color:#fbf3ea}
-p{min-height:1.4em;margin:0;color:#ff8fab}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#2a0d18,#050203 70%);color:#fbf3ea;font-family:serif;text-align:center}
+main{display:flex;flex-direction:column;gap:16px;width:min(320px,84vw);padding:24px 0}
+h1{letter-spacing:.35em;color:#e2b56c;direction:ltr;margin:0;font-size:44px}
+a{display:block;padding:15px;border-radius:30px;border:1px solid #e2b56c;background:#7d0f2e;color:#fbf3ea;font-size:19px;text-decoration:none}
+a:focus-visible{outline:3px solid #e2b56c;outline-offset:3px}
+p,ol{margin:0;line-height:1.8;color:#d8c8bd}
+ol{text-align:right;padding-inline-start:22px}
 </style>
 </head>
 <body>
-<form id="f">
+<main>
   <h1>TOFI</h1>
-  <button>تحميل التطبيق</button>
-  <p id="msg"></p>
-  <small>إذا ما نزل الملف، افتحي الرابط في Chrome</small>
-</form>
-<script>
-// فك التشفير داخل المتصفح؛ كلمة السر لا تُرسل إلى أي مكان
-// يبدأ التنزيل فور فتح الصفحة مع عرض النسبة
-const SIZE = 9299676;
-let percent = 0, waiting = false, file;
-const show = () => { if (waiting) msg.textContent = percent < 100 ? 'جارٍ التحميل ' + percent + '%' : 'جارٍ فتح الملف...'; };
-async function load() {
-  const r = await fetch('app.bin'); if (!r.ok) throw new Error('net');
-  const out = new Uint8Array(SIZE), reader = r.body.getReader();
-  let n = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    out.set(value, n); n += value.length;
-    percent = Math.floor(n / SIZE * 100); show();
-  }
-  if (n !== SIZE) throw new Error('net');
-  return out.buffer;
-}
-const get = () => (file ||= load().catch(() => { file = null; throw new Error('net'); }));
-get().catch(() => {});
-if (location.hash.length < 40) msg.textContent = 'الرابط غير كامل';
-f.onsubmit = async (e) => {
-  e.preventDefault();
-  waiting = true; show();
-  try {
-    const b = await get();
-    const raw = Uint8Array.from(atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0));
-    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-    const apk = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([apk], { type: 'application/vnd.android.package-archive' }));
-    a.download = 'TOFI.apk'; a.textContent = 'احفظي الملف'; a.style.color = '#e2b56c';
-    waiting = false; msg.replaceChildren(a); a.click();
-  } catch (err) {
-    waiting = false;
-    msg.textContent = err.message === 'net' || err.name === 'TypeError' ? 'تعذر الاتصال، حاولي مجدداً' : 'الرابط غير كامل';
-  }
-};
-</script>
+  <p>تطبيق أندرويد · 8.9 ميغابايت</p>
+  <a href="TOFI.apk" download="TOFI.apk">تحميل التطبيق</a>
+  <ol>
+    <li>اضغطي «تحميل التطبيق».</li>
+    <li>افتحي الملف بعد ما ينزل.</li>
+    <li>إذا طلب الهاتف إذن «تثبيت من مصدر غير معروف»، اسمحي للمتصفح.</li>
+  </ol>
+  <p>إذا ما نزل الملف، افتحي الرابط في Chrome.</p>
+</main>
 </body>
 </html>

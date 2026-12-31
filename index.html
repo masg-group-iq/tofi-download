@@ -18,23 +18,43 @@ p{min-height:1.4em;margin:0;color:#ff8fab}
   <input id="pw" type="password" placeholder="كلمة السر" autocomplete="off" autocapitalize="none" required>
   <button>تحميل التطبيق</button>
   <p id="msg"></p>
+  <small>إذا ما نزل الملف، افتحي الرابط في Chrome</small>
 </form>
 <script>
 // فك التشفير داخل المتصفح؛ كلمة السر لا تُرسل إلى أي مكان
+// يبدأ التنزيل فور فتح الصفحة مع عرض النسبة
+const SIZE = 9299692;
+let percent = 0, waiting = false, file;
+const show = () => { if (waiting) msg.textContent = percent < 100 ? 'جارٍ التحميل ' + percent + '%' : 'جارٍ فتح الملف...'; };
+async function load() {
+  const r = await fetch('app.bin'); if (!r.ok) throw new Error('net');
+  const out = new Uint8Array(SIZE), reader = r.body.getReader();
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    out.set(value, n); n += value.length;
+    percent = Math.floor(n / SIZE * 100); show();
+  }
+  if (n !== SIZE) throw new Error('net');
+  return out.buffer;
+}
+const get = () => (file ||= load().catch(() => { file = null; throw new Error('net'); }));
+get().catch(() => {});
 f.onsubmit = async (e) => {
   e.preventDefault();
-  msg.textContent = 'جارٍ التحميل...';
+  waiting = true; show();
   try {
-    const r = await fetch('app.bin'); if (!r.ok) throw new Error('net');
-    const b = await r.arrayBuffer();
+    const b = await get();
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.value.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b.slice(0, 16), iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     const apk = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(16, 28) }, key, b.slice(28));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([apk], { type: 'application/vnd.android.package-archive' }));
     a.download = 'TOFI.apk'; a.textContent = 'احفظي الملف'; a.style.color = '#e2b56c';
-    msg.replaceChildren(a); a.click();
+    waiting = false; msg.replaceChildren(a); a.click();
   } catch (err) {
+    waiting = false;
     msg.textContent = err.message === 'net' || err.name === 'TypeError' ? 'تعذر الاتصال، حاولي مجدداً' : 'كلمة السر غير صحيحة';
   }
 };
